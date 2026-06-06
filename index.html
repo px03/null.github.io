@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Nexus OS v12 - AI & Chaos Edition</title>
     <style>
         :root {
@@ -49,6 +49,8 @@
             transition: background 0.5s ease;
             color: var(--text-main);
             user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
         }
 
         input, textarea, .selectable-text {
@@ -136,16 +138,35 @@
             width: 100%;
         }
 
+        /* --- FAKE BIOS SETUP UI --- */
+        #actual-bios-setup {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%; 
+            background: #0000aa; 
+            color: #aaaaaa; 
+            font-family: 'Courier New', Courier, monospace; 
+            z-index: 100002; 
+            padding: 30px;
+        }
+        
+        .bios-option {
+            padding: 0 10px;
+        }
+        
+        .bios-option.active {
+            background-color: #aaaaaa;
+            color: #0000aa;
+        }
+
         /* --- PULPIT --- */
         #desktop {
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 48px;
             padding: 20px;
-            display: flex;
-            flex-direction: column;
-            flex-wrap: wrap;
-            align-content: flex-start;
-            gap: 15px;
+            display: block;
+            overflow: hidden;
         }
 
         .desktop-icon {
@@ -335,11 +356,12 @@
         
         .taskbar-apps { display: flex; gap: 10px; margin-left: 15px; align-items: center; }
         .task-icon {
-            width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+            width: 32px; height: 32px; border-radius: 8px; cursor: grab;
             display: flex; justify-content: center; align-items: center; font-size: 16px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.3); transition: transform 0.1s;
+            border-bottom: 3px solid transparent;
         }
-        .task-icon:active { transform: scale(0.9); }
+        .task-icon:active { transform: scale(0.9); cursor: grabbing; }
 
         #start-button {
             width: 36px; height: 36px; border-radius: 8px;
@@ -377,11 +399,96 @@
         @keyframes flyAround { 0% { transform: translateX(-40vw); } 100% { transform: translateX(40vw); } }
         @keyframes flyY { 0% { transform: translateY(-40vh) rotate(-10deg); } 100% { transform: translateY(40vh) rotate(10deg); } }
 
+        /* --- STYLE DLA WSKAŹNIKÓW I PRZECIĄGANIA --- */
+        .minimized-indicator {
+            border-bottom: 3px solid var(--warning) !important;
+            border-radius: 0 0 4px 4px;
+        }
+        .desktop-icon.minimized-indicator .icon-box {
+            border: 2px solid var(--warning);
+            box-shadow: 0 0 15px rgba(255, 183, 0, 0.6);
+        }
+
+        /* --- AVATARY PROFILOWE --- */
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .avatar-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            object-fit: cover;
+            background: rgba(255,255,255,0.1);
+        }
+        .avatar-option:hover { transform: scale(1.05); }
+        .avatar-option.active { border-color: var(--primary); box-shadow: 0 0 10px rgba(0,243,255,0.5); }
+
+        /* --- OPTYMALIZACJE MOBILNE (MEDIA QUERIES) --- */
+        @media (max-width: 768px) {
+            .window {
+                width: 92vw !important;
+                min-width: 250px;
+                height: auto !important;
+                max-height: 85vh;
+            }
+            .window-content {
+                max-height: calc(85vh - 45px); /* Odjęcie headera okna */
+                padding: 15px;
+            }
+            .settings-layout {
+                flex-direction: column;
+                height: auto;
+                margin: -15px;
+            }
+            .settings-sidebar {
+                width: 100%;
+                flex-direction: row;
+                overflow-x: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--panel-border);
+                padding: 10px;
+            }
+            .settings-tab-btn {
+                white-space: nowrap;
+            }
+            #taskbar {
+                padding: 0 5px;
+            }
+            .task-icon {
+                width: 28px; height: 28px; font-size: 14px;
+            }
+            .taskbar-apps {
+                gap: 5px; margin-left: 5px;
+            }
+            #tray-wifi, #tray-bt {
+                display: none; /* Ukrywanie tekstów dla oszczędności miejsca */
+            }
+            #start-menu {
+                width: 90vw;
+                left: 5vw;
+                bottom: 55px;
+            }
+            .error-popup {
+                width: 90vw !important;
+                left: 5vw !important;
+            }
+            .browser-header {
+                flex-direction: column;
+            }
+            .browser-input, .browser-btn {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
 
-    <!-- EKRAN ZAMYKANIA / BIOS -->
     <div id="shutdown-screen">
         <div id="boot-spinner" class="win-loader">
             <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
@@ -391,58 +498,88 @@
         <div id="bios-screen"></div>
     </div>
 
-    <!-- EKRAN LOGOWANIA -->
+    <div id="actual-bios-setup">
+        <div style="background: #aaaaaa; color: #0000aa; text-align: center; font-weight: bold; padding: 5px; margin-bottom: 30px;">NEXUS SYSTEM BIOS SETUP UTILITY</div>
+        <div style="display: flex; gap: 50px; justify-content: center;">
+            <ul style="list-style: none; padding: 0; line-height: 2; font-size: 16px; width: 300px;">
+                <li class="bios-option active">► Standard CMOS Features</li>
+                <li class="bios-option">► Advanced BIOS Features</li>
+                <li class="bios-option">► Advanced Chipset Features</li>
+                <li class="bios-option">► Integrated Peripherals</li>
+                <li class="bios-option">► Power Management Setup</li>
+                <li class="bios-option">► PnP/PCI Configurations</li>
+            </ul>
+            <ul style="list-style: none; padding: 0; line-height: 2; font-size: 16px; width: 300px;">
+                <li class="bios-option">► PC Health Status</li>
+                <li class="bios-option">► Frequency/Voltage Control</li>
+                <li class="bios-option">► Load Fail-Safe Defaults</li>
+                <li class="bios-option">► Load Optimized Defaults</li>
+                <li class="bios-option">► Set Supervisor Password</li>
+                <li class="bios-option">► Set User Password</li>
+            </ul>
+        </div>
+        <div style="margin-top: 60px; text-align: center; color: #ffff55; font-size: 14px;">
+            ↑ ↓ → ← : Move &nbsp;&nbsp;&nbsp; Enter : Select &nbsp;&nbsp;&nbsp; ESC : Quit & Continue Booting
+        </div>
+        
+        <div id="bios-dialog" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #0000aa; border: 2px solid #aaaaaa; color: #aaaaaa; padding: 25px; text-align: center; z-index: 100003; box-shadow: 10px 10px 0px rgba(0,0,0,0.5); min-width: 350px;">
+            <div id="bios-dialog-text" style="margin-bottom: 25px; white-space: pre-line; font-size: 16px;"></div>
+            <div style="background: #aaaaaa; color: #0000aa; display: inline-block; padding: 2px 30px; font-weight: bold; cursor: pointer;">OK</div>
+        </div>
+    </div>
+
     <div id="login-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #1e1b4b 0%, #090514 100%); background-size: cover; background-position: center; z-index: 10005; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);">
-        <div style="background: rgba(10, 12, 20, 0.6); padding: 40px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; align-items: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); width: 320px;">
-            <div id="login-avatar" style="width: 90px; height: 90px; background: rgba(255,255,255,0.08); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 44px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 10px 20px rgba(0,0,0,0.3);">👤</div>
+        <div style="background: rgba(10, 12, 20, 0.6); padding: 40px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; align-items: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); max-width: 90vw; width: 320px;">
+            <div id="login-avatar" style="width: 90px; height: 90px; background: rgba(255,255,255,0.08); border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 10px 20px rgba(0,0,0,0.3); overflow: hidden;">
+                <img src="https://i.pravatar.cc/150?img=11" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
             <h2 id="login-name" style="font-size: 20px; font-weight: 600; margin-bottom: 25px; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.4); letter-spacing: 0.5px;">Nexus User</h2>
             <input type="password" id="login-password" placeholder="Hasło" style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.4); color: white; outline: none; text-align: center; margin-bottom: 15px; font-size: 14px;" onkeypress="if(event.key === 'Enter') login()">
             <button onclick="login()" style="width: 100%; padding: 12px; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(0,243,255,0.2); font-size: 14px; transition: transform 0.1s;" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1)'">Zaloguj się</button>
         </div>
     </div>
 
-    <!-- NAKŁADKA CHAOSU -->
     <div id="chaos-overlay">FRANEK KIMONO<br>KONTROLUJE SYSTEM</div>
 
-    <!-- PULPIT -->
     <div id="desktop">
-        <div class="desktop-icon" ondblclick="openWindow('win-settings')">
+        <div class="desktop-icon" data-win="win-settings" ondblclick="openWindow('win-settings')">
             <div class="icon-box icon-settings">⚙️</div><span>Ustawienia</span>
         </div>
-        <div class="desktop-icon" ondblclick="openWindow('win-terminal')">
+        <div class="desktop-icon" data-win="win-terminal" ondblclick="openWindow('win-terminal')">
             <div class="icon-box icon-terminal">＞_</div><span>Terminal</span>
         </div>
-        <div class="desktop-icon" ondblclick="openWindow('win-browser')">
+        <div class="desktop-icon" data-win="win-browser" ondblclick="openWindow('win-browser')">
             <div class="icon-box icon-browser">🧠</div><span>Przeglądarka AI</span>
         </div>
-        <div class="desktop-icon" ondblclick="openWindow('win-calc')">
+        <div class="desktop-icon" data-win="win-calc" ondblclick="openWindow('win-calc')">
             <div class="icon-box icon-calc">＝</div><span>Kalkulator</span>
         </div>
-        <div class="desktop-icon" ondblclick="openWindow('win-monitor')">
+        <div class="desktop-icon" data-win="win-monitor" ondblclick="openWindow('win-monitor')">
             <div class="icon-box icon-monitor">📊</div><span>Monitor</span>
         </div>
     </div>
 
-    <!-- MENU START -->
     <div id="start-menu">
         <div style="font-weight: bold; border-bottom: 1px solid var(--panel-border); padding-bottom: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-            <span id="start-menu-user"><span id="start-avatar">👤</span> <span id="start-name">Nexus User</span></span>
+            <span id="start-menu-user">
+                <span id="start-avatar"><img src="https://i.pravatar.cc/150?img=11" style="width: 24px; height: 24px; border-radius: 50%; vertical-align: middle;"></span> 
+                <span id="start-name">Nexus User</span>
+            </span>
             <span style="cursor:pointer;" onclick="openWindow('win-profile')" title="Edytuj profil">⚙️</span>
         </div>
         <button class="conn-btn" style="text-align: left;" onclick="shutdown()">🛑 Wyłącz system</button>
         <button class="conn-btn" style="text-align: left;" onclick="logout()">👤 Wyloguj</button>
     </div>
 
-    <!-- PASEK ZADAŃ -->
     <div id="taskbar">
         <div style="display:flex; gap:8px; align-items:center;">
             <button id="start-button" onclick="toggleStartMenu()">⊞</button>
             <div class="taskbar-apps">
-                <div class="task-icon icon-settings" onclick="openWindow('win-settings')">⚙️</div>
-                <div class="task-icon icon-terminal" onclick="openWindow('win-terminal')">＞_</div>
-                <div class="task-icon icon-browser" onclick="openWindow('win-browser')">🧠</div>
-                <div class="task-icon icon-calc" onclick="openWindow('win-calc')">＝</div>
-                <div class="task-icon icon-monitor" onclick="openWindow('win-monitor')">📊</div>
+                <div class="task-icon icon-settings" data-win="win-settings" draggable="true" onclick="openWindow('win-settings')">⚙️</div>
+                <div class="task-icon icon-terminal" data-win="win-terminal" draggable="true" onclick="openWindow('win-terminal')">＞_</div>
+                <div class="task-icon icon-browser" data-win="win-browser" draggable="true" onclick="openWindow('win-browser')">🧠</div>
+                <div class="task-icon icon-calc" data-win="win-calc" draggable="true" onclick="openWindow('win-calc')">＝</div>
+                <div class="task-icon icon-monitor" data-win="win-monitor" draggable="true" onclick="openWindow('win-monitor')">📊</div>
             </div>
         </div>
         <div style="display: flex; gap: 8px;">
@@ -452,8 +589,7 @@
         </div>
     </div>
 
-    <!-- OKNO: EDYCJA PROFILU -->
-    <div class="window" id="win-profile" style="top: 150px; left: 100px; width: 300px; height: 230px;">
+    <div class="window" id="win-profile" style="top: 150px; left: 100px; width: 340px; height: auto; min-height: 280px;">
         <div class="window-header">
             <div class="window-title">👤 Edycja Profilu</div>
             <div class="window-controls">
@@ -464,13 +600,26 @@
         <div class="window-content" style="display:flex; flex-direction:column; gap:12px;">
             <label>Nazwa użytkownika:</label>
             <input type="text" id="prof-name-input" value="Nexus User" style="padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:var(--input-bg); color:white; outline:none;">
-            <label>Avatar (Emoji):</label>
-            <input type="text" id="prof-avatar-input" value="👤" maxlength="2" style="padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:var(--input-bg); color:white; outline:none;">
+            
+            <label>Wybierz zdjęcie profilowe:</label>
+            <div class="avatar-grid">
+                <img class="avatar-option active" src="https://i.pravatar.cc/150?img=11" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=11')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=12" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=12')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=33" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=33')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=47" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=47')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=5" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=5')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=68" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=68')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=17" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=17')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=50" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=50')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=61" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=61')">
+                <img class="avatar-option" src="https://i.pravatar.cc/150?img=70" onclick="selectAvatar(this, 'https://i.pravatar.cc/150?img=70')">
+            </div>
+            <input type="hidden" id="prof-avatar-input" value="https://i.pravatar.cc/150?img=11">
+            
             <button onclick="saveProfile()" style="padding:10px; background:var(--primary); color:#000; font-weight:bold; border:none; border-radius:8px; cursor:pointer; margin-top:5px;">Zapisz zmiany</button>
         </div>
     </div>
 
-    <!-- OKNO: HASŁO WIFI -->
     <div class="window" id="win-wifi-pass" style="top: 250px; left: 400px; width: 320px; height: 200px; z-index: 100000;">
         <div class="window-header">
             <div class="window-title">🔒 Wprowadź hasło WiFi</div>
@@ -486,7 +635,6 @@
         </div>
     </div>
 
-    <!-- OKNO: USTAWIENIA -->
     <div class="window" id="win-settings" style="top: 80px; left: 100px; width: 560px; height: 440px;">
         <div class="window-header">
             <div class="window-title">⚙️ Ustawienia Systemowe</div>
@@ -580,7 +728,6 @@
         </div>
     </div>
 
-    <!-- OKNO: TERMINAL -->
     <div class="window" id="win-terminal" style="top: 150px; left: 160px; width: 460px; height: 360px;">
         <div class="window-header">
             <div class="window-title">＞_ Terminal Konsoli</div>
@@ -602,7 +749,6 @@
         </div>
     </div>
 
-    <!-- OKNO: AI BROWSER -->
     <div class="window" id="win-browser" style="top: 100px; left: 400px; width: 500px; height: 450px;">
         <div class="window-header">
             <div class="window-title">🧠 Przeglądarka Nexus AI</div>
@@ -624,7 +770,6 @@
         </div>
     </div>
 
-    <!-- OKNO: KALKULATOR -->
     <div class="window" id="win-calc" style="top: 250px; left: 800px; width: 280px; height: 360px;">
         <div class="window-header">
             <div class="window-title">＝ Kalkulator</div>
@@ -644,7 +789,6 @@
         </div>
     </div>
 
-    <!-- OKNO: MONITOR -->
     <div class="window" id="win-monitor" style="top: 50px; left: 900px; width: 300px; height: 200px;">
         <div class="window-header">
             <div class="window-title">📊 Monitor Zasobów</div>
@@ -674,14 +818,21 @@
         }
 
         // --- EDYCJA PROFILU ---
+        function selectAvatar(el, src) {
+            document.querySelectorAll('.avatar-option').forEach(img => img.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('prof-avatar-input').value = src;
+        }
+
         function saveProfile() {
             const name = document.getElementById('prof-name-input').value || 'User';
-            const avatar = document.getElementById('prof-avatar-input').value || '👤';
+            const avatar = document.getElementById('prof-avatar-input').value;
             
             document.getElementById('start-name').innerText = name;
-            document.getElementById('start-avatar').innerText = avatar;
+            document.getElementById('start-avatar').innerHTML = `<img src="${avatar}" style="width: 24px; height: 24px; border-radius: 50%; vertical-align: middle;">`;
+            
             document.getElementById('login-name').innerText = name;
-            document.getElementById('login-avatar').innerText = avatar;
+            document.getElementById('login-avatar').innerHTML = `<img src="${avatar}" style="width: 100%; height: 100%; object-fit: cover;">`;
             
             closeWindow('win-profile');
         }
@@ -699,6 +850,9 @@
         }
 
         // --- ZAMYKANIE I BOOTOWANIE ---
+        let isBooting = false;
+        let bootTimeouts = [];
+
         function shutdown() {
             document.getElementById('start-menu').style.display = 'none';
             const screen = document.getElementById('shutdown-screen');
@@ -724,53 +878,148 @@
             document.getElementById('power-btn').style.display = 'none';
             const bios = document.getElementById('bios-screen');
             bios.style.display = 'block';
-            bios.innerHTML = "Nexus BIOS v1.02<br>Memory check: 128TB OK<br>Initializing Kernel...";
+            bios.innerHTML = "Nexus BIOS v1.02<br>Memory check: 128TB OK<br>Initializing Kernel...<br><br><span style='color: yellow;'>Press '2' to enter SETUP</span>";
+            
+            isBooting = true;
+            bootTimeouts.forEach(t => clearTimeout(t));
+            bootTimeouts = [];
 
-            setTimeout(() => { bios.innerHTML += "<br>Loading VFS... OK"; }, 800);
-            setTimeout(() => { bios.innerHTML += "<br>Mounting Drivers... DONE"; }, 1500);
-            setTimeout(() => { bios.innerHTML += "<br>Starting Desktop UI..."; }, 2200);
+            bootTimeouts.push(setTimeout(() => { if(isBooting) bios.innerHTML += "<br>Loading VFS... OK"; }, 800));
+            bootTimeouts.push(setTimeout(() => { if(isBooting) bios.innerHTML += "<br>Mounting Drivers... DONE"; }, 1500));
+            bootTimeouts.push(setTimeout(() => { if(isBooting) bios.innerHTML += "<br>Starting Desktop UI..."; }, 2200));
 
-            setTimeout(() => {
+            bootTimeouts.push(setTimeout(() => {
+                if(!isBooting) return;
                 bios.style.display = 'none';
                 document.getElementById('boot-spinner').style.display = 'block';
                 document.getElementById('shutdown-text').style.display = 'block';
                 document.getElementById('shutdown-text').innerText = "Uruchamianie...";
-            }, 2800);
+            }, 2800));
 
-            setTimeout(() => {
+            bootTimeouts.push(setTimeout(() => {
+                if(!isBooting) return;
+                isBooting = false;
                 document.getElementById('shutdown-screen').style.display = 'none';
                 document.getElementById('login-screen').style.display = 'flex';
                 document.getElementById('login-password').value = '';
                 document.getElementById('login-password').focus();
-            }, 5500);
+            }, 5500));
         }
 
-        // --- ZARZĄDZANIE OKNAMI I WYSKAKUJĄCYMI BŁĘDAMI ---
+        // --- ZARZĄDZANIE OKNAMI, WYSKAKUJĄCYMI BŁĘDAMI I RESETOWANIEM STANU ---
         let zIndex = 100;
+        
         function openWindow(id) {
             const w = document.getElementById(id);
+            if (!w) return;
+
+            if (window.innerWidth <= 768 && w.dataset.state !== 'minimized' && w.dataset.state !== 'open') {
+                w.style.left = '4vw';
+                w.style.top = '10vh';
+            }
+
+            if (w.dataset.state !== 'minimized' && w.dataset.state !== 'open') {
+                resetApp(id);
+            }
+            
             w.style.display = 'flex';
             w.style.zIndex = ++zIndex;
+            w.dataset.state = 'open';
+            updateIndicators();
         }
-        function closeWindow(id) { document.getElementById(id).style.display = 'none'; }
-        function minimizeWindow(id) { document.getElementById(id).style.display = 'none'; }
+
+        function closeWindow(id) { 
+            const w = document.getElementById(id);
+            if(w) {
+                w.style.display = 'none'; 
+                w.dataset.state = 'closed'; 
+                updateIndicators();
+            }
+        }
+
+        function minimizeWindow(id) { 
+            const w = document.getElementById(id);
+            if(w) {
+                w.style.display = 'none'; 
+                w.dataset.state = 'minimized'; 
+                updateIndicators();
+            }
+        }
+
+        function updateIndicators() {
+            document.querySelectorAll('.desktop-icon, .task-icon').forEach(icon => {
+                const winId = icon.dataset.win;
+                if (!winId) return;
+                const w = document.getElementById(winId);
+                
+                if (w && w.dataset.state === 'minimized') {
+                    icon.classList.add('minimized-indicator');
+                } else {
+                    icon.classList.remove('minimized-indicator');
+                }
+            });
+        }
+
+        function resetApp(id) {
+            if (id === 'win-terminal') {
+                document.getElementById('term-out').innerHTML = '<div>NexusOS Terminal. Naprawiono wprowadzanie. Wpisz \'help\'.</div>';
+                document.getElementById('term-input').value = '';
+            } else if (id === 'win-browser') {
+                document.getElementById('browser-chat').innerHTML = '<div class="chat-msg chat-ai">Cześć! Jestem Sztuczną Inteligencją systemu Nexus. O co chcesz zapytać? Znam odpowiedź na (prawie) wszystko.</div>';
+                document.getElementById('browser-input').value = '';
+                aiQueryCount = 0;
+            } else if (id === 'win-calc') {
+                calcVal = "0";
+                document.getElementById('calc-screen').innerText = calcVal;
+            } else if (id === 'win-settings') {
+                const firstTab = document.querySelector('.settings-tab-btn');
+                if (firstTab) switchTab(firstTab, 'set-wifi');
+            }
+        }
         
         function attachWindowDrag(win) {
             const header = win.querySelector('.window-header');
             if(!header) return;
-            win.addEventListener('mousedown', () => win.style.zIndex = ++zIndex);
-            header.addEventListener('mousedown', e => {
+            
+            const bringToFront = () => win.style.zIndex = ++zIndex;
+            win.addEventListener('mousedown', bringToFront);
+            win.addEventListener('touchstart', bringToFront, {passive: true});
+
+            function startDrag(e) {
                 if(e.target.classList.contains('win-btn')) return;
-                let shiftX = e.clientX - win.getBoundingClientRect().left;
-                let shiftY = e.clientY - win.getBoundingClientRect().top;
+                
+                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                
+                let shiftX = clientX - win.getBoundingClientRect().left;
+                let shiftY = clientY - win.getBoundingClientRect().top;
+
                 function moveAt(pageX, pageY) {
                     win.style.left = pageX - shiftX + 'px';
                     win.style.top = pageY - shiftY + 'px';
                 }
-                function onMouseMove(event) { moveAt(event.clientX, event.clientY); }
+
+                function onMouseMove(event) {
+                    let cx = event.touches ? event.touches[0].clientX : event.clientX;
+                    let cy = event.touches ? event.touches[0].clientY : event.clientY;
+                    moveAt(cx, cy);
+                }
+
+                function stopDrag() {
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('touchmove', onMouseMove);
+                    document.removeEventListener('mouseup', stopDrag);
+                    document.removeEventListener('touchend', stopDrag);
+                }
+
                 document.addEventListener('mousemove', onMouseMove);
-                document.addEventListener('mouseup', () => document.removeEventListener('mousemove', onMouseMove), {once:true});
-            });
+                document.addEventListener('touchmove', onMouseMove, {passive: false});
+                document.addEventListener('mouseup', stopDrag);
+                document.addEventListener('touchend', stopDrag);
+            }
+
+            header.addEventListener('mousedown', startDrag);
+            header.addEventListener('touchstart', startDrag, {passive: true});
         }
 
         document.querySelectorAll('.window').forEach(attachWindowDrag);
@@ -778,8 +1027,10 @@
         function spawnSystemError(msg) {
             const errDiv = document.createElement('div');
             errDiv.className = 'window error-popup';
-            const x = Math.random() * (window.innerWidth - 300);
-            const y = Math.random() * (window.innerHeight - 150);
+            const maxW = Math.max(0, window.innerWidth - 300);
+            const maxH = Math.max(0, window.innerHeight - 150);
+            const x = Math.random() * maxW;
+            const y = Math.random() * maxH;
             
             errDiv.style.cssText = `display: flex; position: absolute; left: ${x}px; top: ${y}px; width: 300px; height: 150px; z-index: ${++zIndex}; border: 1px solid var(--danger); box-shadow: 0 0 20px rgba(255,51,51,0.5);`;
             
@@ -805,7 +1056,7 @@
             document.getElementById(id).classList.add('active');
         }
 
-        // --- USTAWIENIA: WIFI / BT (NOWE HASŁO W OKNIE) ---
+        // --- USTAWIENIA: WIFI / BT ---
         let pendingWiFiName = "";
         let pendingWiFiBtn = "";
 
@@ -920,14 +1171,15 @@
             ['win-settings', 'win-terminal', 'win-calc', 'win-monitor', 'win-browser'].forEach(id => openWindow(id));
             
             chaosWindowInterval = setInterval(() => {
+                const maxW = Math.max(0, window.innerWidth - 300);
+                const maxH = Math.max(0, window.innerHeight - 300);
                 document.querySelectorAll('.window:not(.error-popup)').forEach(w => {
                     w.classList.add('chaos-window');
-                    w.style.left = Math.random() * (window.innerWidth - 300) + 'px';
-                    w.style.top = Math.random() * (window.innerHeight - 300) + 'px';
+                    w.style.left = (Math.random() * maxW) + 'px';
+                    w.style.top = (Math.random() * maxH) + 'px';
                 });
             }, 500);
 
-            // Nowość: Skrypt zasypujący okienkami błędów
             chaosErrorInterval = setInterval(() => {
                 spawnSystemError("CRITICAL EXCEPTION 0x00F: FRANEK KIMONO PRZEJĄŁ KONTROLĘ NAD PAMIĘCIĄ.");
             }, 1000);
@@ -954,9 +1206,74 @@
             document.body.style.backgroundSize = "cover";
         }
 
+        // OBSŁUGA GLOBALNYCH KLAWISZY (BIOS I CHAOS)
+        let biosIndex = 0;
+        let inBiosDialog = false;
+
+        function updateBiosSelection() {
+            const options = document.querySelectorAll('.bios-option');
+            options.forEach((opt, i) => {
+                if(i === biosIndex) {
+                    opt.classList.add('active');
+                } else {
+                    opt.classList.remove('active');
+                }
+            });
+        }
+
         document.addEventListener('keydown', e => {
+            // Przerwanie Chaosu
             if(e.key === '/' && document.body.classList.contains('chaos-active')) {
                 stopChaos();
+            }
+
+            // Wejście do BIOS-u
+            if(e.key === '2' && isBooting) {
+                isBooting = false; // Zatrzymaj bootowanie
+                bootTimeouts.forEach(t => clearTimeout(t)); // Usuń opóźnione akcje uruchamiania
+                document.getElementById('bios-screen').style.display = 'none';
+                
+                biosIndex = 0;
+                inBiosDialog = false;
+                updateBiosSelection();
+                document.getElementById('actual-bios-setup').style.display = 'block';
+            }
+
+            // Sterowanie w BIOS-ie
+            if(document.getElementById('actual-bios-setup').style.display === 'block') {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Escape'].includes(e.key)) {
+                    e.preventDefault(); // Zablokuj przewijanie strony strzałkami
+                }
+
+                if (inBiosDialog) {
+                    // Zamknięcie popupu w BIOS-ie
+                    document.getElementById('bios-dialog').style.display = 'none';
+                    inBiosDialog = false;
+                    return; // Zakończ po zamknięciu okienka, zablokuj nawigację w tym ticku
+                }
+
+                if (e.key === 'ArrowDown') {
+                    if (biosIndex % 6 < 5) biosIndex++;
+                    updateBiosSelection();
+                } else if (e.key === 'ArrowUp') {
+                    if (biosIndex % 6 > 0) biosIndex--;
+                    updateBiosSelection();
+                } else if (e.key === 'ArrowRight') {
+                    if (biosIndex < 6) biosIndex += 6;
+                    updateBiosSelection();
+                } else if (e.key === 'ArrowLeft') {
+                    if (biosIndex >= 6) biosIndex -= 6;
+                    updateBiosSelection();
+                } else if (e.key === 'Enter') {
+                    const options = document.querySelectorAll('.bios-option');
+                    const selectedText = options[biosIndex].innerText.replace('►', '').trim();
+                    document.getElementById('bios-dialog-text').innerText = `Wybrano opcję:\n[ ${selectedText} ]\n\nStatus: OK (Zapisano)`;
+                    document.getElementById('bios-dialog').style.display = 'block';
+                    inBiosDialog = true;
+                } else if (e.key === 'Escape') {
+                    document.getElementById('actual-bios-setup').style.display = 'none';
+                    powerOn(); // Zrestartuj bootowanie
+                }
             }
         });
 
@@ -986,7 +1303,6 @@
 
             aiQueryCount++;
             
-            // Nowość: Błędy wyskakujące co 3 zapytania
             if(aiQueryCount % 3 === 0) {
                 spawnSystemError("AI_OVERFLOW: Model jest przeciążony ludzkimi zapytaniami. Uruchomiono protokół chłodzenia wirtualnego.");
             }
@@ -1005,15 +1321,28 @@
             }, 300);
         }
 
-        // --- KALKULATOR & MONITOR ---
+        // --- KALKULATOR BEZPIECZNY ---
         let calcVal = "0";
         function calcCmd(c) {
-            if(c==='C') calcVal="0"; 
-            else if(c==='=') try{calcVal=String(eval(calcVal))}catch{calcVal="Err"}
-            else calcVal = (calcVal==="0"||calcVal==="Err") ? c : calcVal+c;
+            if(c==='C') {
+                calcVal="0"; 
+            } else if(c==='=') {
+                try {
+                    if (/^[0-9+\-*/.]+$/.test(calcVal)) {
+                        calcVal = String(new Function('return ' + calcVal)());
+                    } else {
+                        calcVal = "Err";
+                    }
+                } catch {
+                    calcVal = "Err";
+                }
+            } else {
+                calcVal = (calcVal==="0"||calcVal==="Err") ? c : calcVal+c;
+            }
             document.getElementById('calc-screen').innerText = calcVal;
         }
 
+        // --- MONITOR ---
         setInterval(() => {
             const c = Math.random()*100, r = Math.random()*100;
             document.getElementById('mon-cpu').innerText = c.toFixed(0)+'%';
@@ -1021,6 +1350,123 @@
             document.getElementById('mon-ram').innerText = r.toFixed(0)+'%';
             document.getElementById('bar-ram').style.width = r+'%';
         }, 1500);
+
+        // --- INICJALIZACJA PRZECIĄGANIA I ZARZĄDZANIA IKONAMI ---
+        window.addEventListener('DOMContentLoaded', () => {
+            const desktopIcons = document.querySelectorAll('.desktop-icon');
+            let startY = 20, startX = 20;
+
+            desktopIcons.forEach(icon => {
+                icon.style.position = 'absolute';
+                icon.style.top = startY + 'px';
+                icon.style.left = startX + 'px';
+                
+                startY += 110;
+                if (startY > window.innerHeight - 150) {
+                    startY = 20;
+                    startX += (window.innerWidth <= 768 ? 90 : 100);
+                }
+
+                icon.ondragstart = () => false;
+
+                let isDragging = false;
+                function dragIconStart(e) {
+                    isDragging = true;
+                    let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    
+                    let shiftX = clientX - icon.getBoundingClientRect().left;
+                    let shiftY = clientY - icon.getBoundingClientRect().top;
+                    
+                    function moveAt(pageX, pageY) {
+                        icon.style.left = pageX - shiftX + 'px';
+                        icon.style.top = pageY - shiftY + 'px';
+                    }
+                    
+                    function onMouseMove(event) {
+                        if(!isDragging) return;
+                        let cx = event.touches ? event.touches[0].clientX : event.clientX;
+                        let cy = event.touches ? event.touches[0].clientY : event.clientY;
+                        moveAt(cx, cy);
+                    }
+                    
+                    function stopDrag() {
+                        isDragging = false;
+                        document.removeEventListener('mousemove', onMouseMove);
+                        document.removeEventListener('touchmove', onMouseMove);
+                    }
+                    
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('touchmove', onMouseMove, {passive: false});
+                    document.addEventListener('mouseup', stopDrag, {once: true});
+                    document.addEventListener('touchend', stopDrag, {once: true});
+                }
+
+                icon.addEventListener('mousedown', dragIconStart);
+                icon.addEventListener('touchstart', dragIconStart, {passive: true});
+
+                let lastTap = 0;
+                icon.addEventListener('touchend', function(e) {
+                    let currentTime = new Date().getTime();
+                    let tapLength = currentTime - lastTap;
+                    if (tapLength < 500 && tapLength > 0) {
+                        openWindow(icon.dataset.win);
+                        e.preventDefault();
+                    }
+                    lastTap = currentTime;
+                });
+            });
+
+            const taskbarApps = document.querySelector('.taskbar-apps');
+            let draggedTaskIcon = null;
+
+            document.querySelectorAll('.task-icon').forEach(icon => {
+                icon.addEventListener('dragstart', function(e) {
+                    draggedTaskIcon = this;
+                    setTimeout(() => this.style.opacity = '0.4', 0);
+                });
+                
+                icon.addEventListener('dragend', function() {
+                    setTimeout(() => this.style.opacity = '1', 0);
+                    draggedTaskIcon = null;
+                });
+                
+                icon.addEventListener('dragover', function(e) { e.preventDefault(); });
+                
+                icon.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    if (this !== draggedTaskIcon && draggedTaskIcon) {
+                        let allIcons = Array.from(taskbarApps.children);
+                        if (allIcons.indexOf(draggedTaskIcon) < allIcons.indexOf(this)) this.after(draggedTaskIcon);
+                        else this.before(draggedTaskIcon);
+                    }
+                });
+
+                let touchTaskIcon = null;
+                icon.addEventListener('touchstart', function(e) {
+                    touchTaskIcon = this;
+                    setTimeout(() => this.style.opacity = '0.4', 0);
+                }, {passive: true});
+
+                icon.addEventListener('touchmove', function(e) {
+                    if (!touchTaskIcon) return;
+                    e.preventDefault();
+                    let touch = e.touches[0];
+                    let target = document.elementFromPoint(touch.clientX, touch.clientY);
+                    
+                    if (target && target.classList.contains('task-icon') && target !== touchTaskIcon) {
+                        let allIcons = Array.from(taskbarApps.children);
+                        if (allIcons.indexOf(touchTaskIcon) < allIcons.indexOf(target)) target.after(touchTaskIcon);
+                        else target.before(touchTaskIcon);
+                    }
+                }, {passive: false});
+
+                icon.addEventListener('touchend', function(e) {
+                    if(touchTaskIcon) touchTaskIcon.style.opacity = '1';
+                    touchTaskIcon = null;
+                });
+            });
+        });
 
     </script>
 </body>
