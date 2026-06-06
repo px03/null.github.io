@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus OS v12 - AI & Chaos Edition</title>
+    <style>
+        :root {
+            --primary: #00f3ff;
+            --secondary: #ff00c8;
+            --success: #00ff66;
+            --warning: #ffb700;
+            --danger: #ff3333;
+            
+            --bg-dark: #0a0c14;
+            --panel-bg: rgba(15, 18, 32, 0.85);
+            --panel-border: rgba(255, 255, 255, 0.1);
+            --text-main: #e2e8f0;
+            --text-muted: #64748b;
+            --input-bg: rgba(0, 0, 0, 0.4);
+            
+            --font-size: 14px;
+            --wallpaper: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+        }
+
+        body.light-theme {
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --panel-border: rgba(0, 0, 0, 0.1);
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --input-bg: rgba(255, 255, 255, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            font-size: var(--font-size);
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--wallpaper);
+            background-size: cover;
+            background-position: center;
+            transition: background 0.5s ease;
+            color: var(--text-main);
+            user-select: none;
+        }
+
+        input, textarea, .selectable-text {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* --- EKRAN ZAMYKANIA I BOOTOWANIA --- */
+        #shutdown-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #111827 0%, #030712 100%);
+            z-index: 100000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .win-loader {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            margin-bottom: 30px;
+        }
+        .win-loader .dot {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            left: 27px;
+            top: 0;
+            transform-origin: 3px 30px;
+            animation: winLoad 3.5s infinite ease-in-out;
+            opacity: 0;
+            box-shadow: 0 0 8px var(--primary);
+        }
+        .win-loader .dot:nth-child(1) { animation-delay: 0.15s; }
+        .win-loader .dot:nth-child(2) { animation-delay: 0.30s; }
+        .win-loader .dot:nth-child(3) { animation-delay: 0.45s; }
+        .win-loader .dot:nth-child(4) { animation-delay: 0.60s; }
+        .win-loader .dot:nth-child(5) { animation-delay: 0.75s; }
+
+        @keyframes winLoad {
+            0% { transform: rotate(0deg); opacity: 0; }
+            5% { transform: rotate(0deg); opacity: 1; }
+            25% { transform: rotate(180deg); animation-timing-function: ease-out; }
+            75% { transform: rotate(360deg); animation-timing-function: ease-in-out; }
+            80% { transform: rotate(360deg); opacity: 1; }
+            85% { transform: rotate(360deg); opacity: 0; }
+            100% { transform: rotate(360deg); opacity: 0; }
+        }
+
+        #shutdown-text {
+            font-weight: 400;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        #power-btn {
+            display: none;
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: transparent;
+            border: 4px solid var(--primary);
+            color: var(--primary);
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.4);
+            transition: all 0.2s;
+        }
+        #power-btn:hover { background: rgba(0, 243, 255, 0.2); box-shadow: 0 0 50px rgba(0, 243, 255, 0.8); }
+
+        #bios-screen {
+            display: none;
+            position: absolute;
+            top: 20px; left: 20px;
+            color: #ccc;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            text-align: left;
+            width: 100%;
+        }
+
+        /* --- PULPIT --- */
+        #desktop {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 48px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 15px;
+        }
+
+        .desktop-icon {
+            width: 84px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 12px;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .desktop-icon:hover { background: rgba(255, 255, 255, 0.1); }
+        .desktop-icon:active { transform: scale(0.95); }
+
+        .icon-box {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .desktop-icon span {
+            font-size: 12px;
+            font-weight: 500;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            color: white;
+        }
+
+        .icon-terminal { background: linear-gradient(135deg, #1e293b, #0f172a); }
+        .icon-calc { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .icon-monitor { background: linear-gradient(135deg, #10b981, #059669); }
+        .icon-settings { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+        .icon-browser { background: linear-gradient(135deg, #a855f7, #7e22ce); }
+
+        /* --- OKNA APLIKACJI --- */
+        .window {
+            position: absolute;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 300px;
+            min-height: 200px;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .window-header {
+            background: rgba(0,0,0,0.2);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            border-bottom: 1px solid var(--panel-border);
+            color: var(--text-main);
+        }
+
+        .window-title { font-weight: 600; font-size: 13px; }
+
+        .window-controls { display: flex; gap: 8px; }
+        .win-btn { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; border: none; }
+        .win-close { background: var(--danger); }
+        .win-min { background: var(--warning); }
+        .win-max { background: var(--success); }
+
+        .window-content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+            color: var(--text-main);
+        }
+
+        /* --- USTAWIENIA I KOMPONENTY --- */
+        .settings-layout { display: flex; height: 400px; margin: -20px; }
+        .settings-sidebar {
+            width: 160px;
+            background: rgba(0,0,0,0.05);
+            border-right: 1px solid var(--panel-border);
+            padding: 15px 10px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .settings-tab-btn {
+            padding: 10px 12px; border: none; background: transparent;
+            color: var(--text-main); text-align: left; border-radius: 8px;
+            cursor: pointer; font-size: 13px; transition: background 0.2s;
+        }
+        .settings-tab-btn:hover, .settings-tab-btn.active { background: rgba(128,128,128,0.2); }
+        .settings-tab-btn.active { color: var(--primary); font-weight: 600; }
+        .settings-main { flex-grow: 1; padding: 20px; overflow-y: auto; }
+        .settings-section { display: none; }
+        .settings-section.active { display: block; }
+
+        .setting-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(128,128,128,0.05); padding: 12px 16px;
+            border-radius: 10px; margin-bottom: 12px; border: 1px solid var(--panel-border);
+        }
+
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1; transition: .3s; border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .conn-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 14px; background: rgba(128,128,128,0.1);
+            border-radius: 8px; border: 1px solid var(--panel-border); margin-bottom: 8px;
+        }
+        .conn-btn {
+            padding: 6px 12px; background: rgba(128,128,128,0.2); border: none;
+            border-radius: 6px; color: var(--text-main); cursor: pointer; font-size: 12px; font-weight: bold;
+        }
+        .conn-btn.connected { background: var(--success); color: #000; }
+        .conn-btn.disconnect { background: var(--danger); color: #fff; }
+
+        .wallpaper-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .wp-thumb {
+            height: 80px; border-radius: 10px; cursor: pointer;
+            border: 2px solid transparent; transition: border-color 0.2s;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: bold; color: white; text-transform: uppercase;
+        }
+        .wp-thumb.active { border-color: var(--primary); }
+
+        /* --- TERMINAL --- */
+        .terminal-body {
+            background: #05070f; color: #00ff66;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 15px; border-radius: 8px; height: 300px;
+            display: flex; flex-direction: column; cursor: text;
+        }
+        .term-output { flex-grow: 1; overflow-y: auto; font-size: 13px; line-height: 1.4; }
+        .term-line { display: flex; margin-top: 5px; font-size: 13px; }
+        .term-input {
+            background: transparent; border: none; color: #00ff66;
+            font-family: inherit; font-size: inherit; flex-grow: 1; outline: none; margin-left: 5px;
+        }
+
+        /* --- AI BROWSER --- */
+        .browser-layout { display: flex; flex-direction: column; height: 100%; }
+        .browser-header { display: flex; gap: 10px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--panel-border); }
+        .browser-input { flex-grow: 1; padding: 10px 15px; border-radius: 20px; border: 1px solid var(--panel-border); background: var(--input-bg); color: var(--text-main); outline: none; }
+        .browser-input:focus { border-color: var(--primary); }
+        .browser-btn { padding: 10px 20px; background: var(--primary); color: #000; border: none; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        .browser-chat { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .chat-msg { padding: 10px 15px; border-radius: 12px; max-width: 80%; line-height: 1.4; }
+        .chat-user { align-self: flex-end; background: rgba(128,128,128,0.2); }
+        .chat-ai { align-self: flex-start; background: rgba(0, 243, 255, 0.15); border: 1px solid rgba(0, 243, 255, 0.3); }
+
+        /* --- KALKULATOR I MONITOR --- */
+        .calc-screen { background: rgba(0,0,0,0.4); padding: 15px; text-align: right; font-size: 22px; border-radius: 8px; margin-bottom: 10px; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .c-btn { padding: 15px 0; background: rgba(128,128,128,0.2); border: none; color: var(--text-main); border-radius: 6px; cursor: pointer; }
+        .monitor-bar { height: 12px; background: rgba(128,128,128,0.2); border-radius: 6px; overflow: hidden; margin-bottom: 15px; }
+        .monitor-fill { height: 100%; background: var(--primary); transition: width 0.4s ease; }
+
+        /* --- PASEK ZADAŃ --- */
+        #taskbar {
+            position: absolute; bottom: 0; left: 0; right: 0; height: 48px;
+            background: var(--panel-bg); backdrop-filter: blur(15px);
+            border-top: 1px solid var(--panel-border);
+            display: flex; justify-content: space-between; align-items: center; padding: 0 10px; z-index: 9999;
+        }
+        
+        .taskbar-apps { display: flex; gap: 10px; margin-left: 15px; align-items: center; }
+        .task-icon {
+            width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; font-size: 16px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3); transition: transform 0.1s;
+        }
+        .task-icon:active { transform: scale(0.9); }
+
+        #start-button {
+            width: 36px; height: 36px; border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none; cursor: pointer; color: white; font-weight: bold; font-size: 16px;
+        }
+
+        #start-menu {
+            display: none; position: absolute; bottom: 55px; left: 10px; width: 220px;
+            background: var(--panel-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border); border-radius: 12px; padding: 15px;
+            flex-direction: column; gap: 10px; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* --- CHAOS ANIMACJE (Franek Kimono) --- */
+        .chaos-active { animation: bgFlash 0.1s infinite !important; }
+        .chaos-window { animation: shake 0.2s infinite; filter: hue-rotate(90deg) invert(1); }
+        @keyframes bgFlash {
+            0% { background-color: red; } 25% { background-color: blue; } 50% { background-color: lime; } 75% { background-color: yellow; } 100% { background-color: fuchsia; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translate(2px, 1px) rotate(0deg); } 50% { transform: translate(-1px, -2px) rotate(-1deg); }
+        }
+
+        #chaos-overlay {
+            position: fixed; top: 50%; left: 50%;
+            pointer-events: none; z-index: 999999; display: none;
+            font-size: 8vw; color: white; font-weight: bold; text-shadow: 0 0 20px black, 0 0 40px red;
+            white-space: nowrap;
+        }
+
+        .flying-element { animation: flyAround 3s linear infinite alternate, flyY 2.5s ease-in-out infinite alternate; }
+        .flying-taskbar { position: absolute !important; animation: flyAround 4s linear infinite alternate, flyY 3s ease-in-out infinite alternate; }
+
+        @keyframes flyAround { 0% { transform: translateX(-40vw); } 100% { transform: translateX(40vw); } }
+        @keyframes flyY { 0% { transform: translateY(-40vh) rotate(-10deg); } 100% { transform: translateY(40vh) rotate(10deg); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- EKRAN ZAMYKANIA / BIOS -->
+    <div id="shutdown-screen">
+        <div id="boot-spinner" class="win-loader">
+            <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <h3 id="shutdown-text">Zamykanie systemu...</h3>
+        <button id="power-btn" onclick="powerOn()">WŁĄCZ</button>
+        <div id="bios-screen"></div>
+    </div>
+
+    <!-- EKRAN LOGOWANIA -->
+    <div id="login-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle, #1e1b4b 0%, #090514 100%); background-size: cover; background-position: center; z-index: 10005; display: none; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);">
+        <div style="background: rgba(10, 12, 20, 0.6); padding: 40px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; align-items: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); width: 320px;">
+            <div id="login-avatar" style="width: 90px; height: 90px; background: rgba(255,255,255,0.08); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 44px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 10px 20px rgba(0,0,0,0.3);">👤</div>
+            <h2 id="login-name" style="font-size: 20px; font-weight: 600; margin-bottom: 25px; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.4); letter-spacing: 0.5px;">Nexus User</h2>
+            <input type="password" id="login-password" placeholder="Hasło" style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.4); color: white; outline: none; text-align: center; margin-bottom: 15px; font-size: 14px;" onkeypress="if(event.key === 'Enter') login()">
+            <button onclick="login()" style="width: 100%; padding: 12px; border-radius: 12px; border: none; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(0,243,255,0.2); font-size: 14px; transition: transform 0.1s;" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1)'">Zaloguj się</button>
+        </div>
+    </div>
+
+    <!-- NAKŁADKA CHAOSU -->
+    <div id="chaos-overlay">FRANEK KIMONO<br>KONTROLUJE SYSTEM</div>
+
+    <!-- PULPIT -->
+    <div id="desktop">
+        <div class="desktop-icon" ondblclick="openWindow('win-settings')">
+            <div class="icon-box icon-settings">⚙️</div><span>Ustawienia</span>
+        </div>
+        <div class="desktop-icon" ondblclick="openWindow('win-terminal')">
+            <div class="icon-box icon-terminal">＞_</div><span>Terminal</span>
+        </div>
+        <div class="desktop-icon" ondblclick="openWindow('win-browser')">
+            <div class="icon-box icon-browser">🧠</div><span>Przeglądarka AI</span>
+        </div>
+        <div class="desktop-icon" ondblclick="openWindow('win-calc')">
+            <div class="icon-box icon-calc">＝</div><span>Kalkulator</span>
+        </div>
+        <div class="desktop-icon" ondblclick="openWindow('win-monitor')">
+            <div class="icon-box icon-monitor">📊</div><span>Monitor</span>
+        </div>
+    </div>
+
+    <!-- MENU START -->
+    <div id="start-menu">
+        <div style="font-weight: bold; border-bottom: 1px solid var(--panel-border); padding-bottom: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <span id="start-menu-user"><span id="start-avatar">👤</span> <span id="start-name">Nexus User</span></span>
+            <span style="cursor:pointer;" onclick="openWindow('win-profile')" title="Edytuj profil">⚙️</span>
+        </div>
+        <button class="conn-btn" style="text-align: left;" onclick="shutdown()">🛑 Wyłącz system</button>
+        <button class="conn-btn" style="text-align: left;" onclick="logout()">👤 Wyloguj</button>
+    </div>
+
+    <!-- PASEK ZADAŃ -->
+    <div id="taskbar">
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button id="start-button" onclick="toggleStartMenu()">⊞</button>
+            <div class="taskbar-apps">
+                <div class="task-icon icon-settings" onclick="openWindow('win-settings')">⚙️</div>
+                <div class="task-icon icon-terminal" onclick="openWindow('win-terminal')">＞_</div>
+                <div class="task-icon icon-browser" onclick="openWindow('win-browser')">🧠</div>
+                <div class="task-icon icon-calc" onclick="openWindow('win-calc')">＝</div>
+                <div class="task-icon icon-monitor" onclick="openWindow('win-monitor')">📊</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <div id="tray-wifi" style="font-size:13px; padding:4px;">WiFi: Wył.</div>
+            <div id="tray-bt" style="font-size:13px; padding:4px;">BT: Wył.</div>
+            <div id="taskbar-clock" style="font-family:monospace; padding:4px;">00:00:00</div>
+        </div>
+    </div>
+
+    <!-- OKNO: EDYCJA PROFILU -->
+    <div class="window" id="win-profile" style="top: 150px; left: 100px; width: 300px; height: 230px;">
+        <div class="window-header">
+            <div class="window-title">👤 Edycja Profilu</div>
+            <div class="window-controls">
+                <button class="win-btn win-min" onclick="minimizeWindow('win-profile')"></button>
+                <button class="win-btn win-close" onclick="closeWindow('win-profile')"></button>
+            </div>
+        </div>
+        <div class="window-content" style="display:flex; flex-direction:column; gap:12px;">
+            <label>Nazwa użytkownika:</label>
+            <input type="text" id="prof-name-input" value="Nexus User" style="padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:var(--input-bg); color:white; outline:none;">
+            <label>Avatar (Emoji):</label>
+            <input type="text" id="prof-avatar-input" value="👤" maxlength="2" style="padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:var(--input-bg); color:white; outline:none;">
+            <button onclick="saveProfile()" style="padding:10px; background:var(--primary); color:#000; font-weight:bold; border:none; border-radius:8px; cursor:pointer; margin-top:5px;">Zapisz zmiany</button>
+        </div>
+    </div>
+
+    <!-- OKNO: HASŁO WIFI -->
+    <div class="window" id="win-wifi-pass" style="top: 250px; left: 400px; width: 320px; height: 200px; z-index: 100000;">
+        <div class="window-header">
+            <div class="window-title">🔒 Wprowadź hasło WiFi</div>
+            <div class="window-controls">
+                <button class="win-btn win-min" onclick="minimizeWindow('win-wifi-pass')"></button>
+                <button class="win-btn win-close" onclick="closeWindow('win-wifi-pass')"></button>
+            </div>
+        </div>
+        <div class="window-content" style="display:flex; flex-direction:column; gap:12px;">
+            <div id="wifi-target-name" style="font-weight: 500;">Hasło sieci: </div>
+            <input type="password" id="wifi-pass-input" placeholder="Hasło..." style="padding:10px; border-radius:8px; border:1px solid var(--panel-border); background:var(--input-bg); color:white; outline:none;">
+            <button onclick="submitWiFi()" style="padding:10px; background:var(--success); color:#000; font-weight:bold; border:none; border-radius:8px; cursor:pointer; margin-top:5px;">Połącz z siecią</button>
+        </div>
+    </div>
+
+    <!-- OKNO: USTAWIENIA -->
+    <div class="window" id="win-settings" style="top: 80px; left: 100px; width: 560px; height: 440px;">
+        <div class="window-header">
+            <div class="window-title">⚙️ Ustawienia Systemowe</div>
+            <div class="window-controls">
+                <button class="win-btn win-min" onclick="minimizeWindow('win-settings')"></button>
+                <button class="win-btn win-close" onclick="closeWindow('win-settings')"></button>
+            </div>
+        </div>
+        <div class="window-content">
+            <div class="settings-layout">
+                <div class="settings-sidebar">
+                    <button class="settings-tab-btn active" onclick="switchTab(this, 'set-wifi')">🌐 Sieć WiFi</button>
+                    <button class="settings-tab-btn" onclick="switchTab(this, 'set-bt')">🔮 Bluetooth</button>
+                    <button class="settings-tab-btn" onclick="switchTab(this, 'set-look')">🎨 Wygląd</button>
+                    <button class="settings-tab-btn" onclick="switchTab(this, 'set-wp')">🖼️ Tapeta</button>
+                    <button class="settings-tab-btn" onclick="switchTab(this, 'set-info')">ℹ️ Informacje</button>
+                </div>
+                <div class="settings-main">
+                    
+                    <div class="settings-section active" id="set-wifi">
+                        <h3>Sieć bezprzewodowa WiFi</h3>
+                        <div class="setting-row">
+                            <span>Karta sieciowa WiFi</span>
+                            <label class="switch"><input type="checkbox" onchange="toggleWiFi(this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div id="wifi-list" style="display:none; margin-top:10px;">
+                            <div class="conn-item">
+                                <span>🔒 Nexus_Secure_5G</span>
+                                <button class="conn-btn" id="btn-wifi-1" onclick="handleNetwork('Nexus_Secure_5G', 'btn-wifi-1', 'wifi')">Połącz</button>
+                            </div>
+                            <div class="conn-item">
+                                <span>🔒 Matrix_Mainframe</span>
+                                <button class="conn-btn" id="btn-wifi-2" onclick="handleNetwork('Matrix_Mainframe', 'btn-wifi-2', 'wifi')">Połącz</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section" id="set-bt">
+                        <h3>Moduł Bluetooth</h3>
+                        <div class="setting-row">
+                            <span>Moduł Bluetooth</span>
+                            <label class="switch"><input type="checkbox" onchange="toggleBT(this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div id="bt-list" style="display:none; margin-top:10px;">
+                            <div class="conn-item">
+                                <span>🎧 Słuchawki Quantum X</span>
+                                <button class="conn-btn" id="btn-bt-1" onclick="handleNetwork('Słuchawki Quantum X', 'btn-bt-1', 'bt')">Połącz</button>
+                            </div>
+                            <div class="conn-item">
+                                <span>⌚ CyberWatch Pro</span>
+                                <button class="conn-btn" id="btn-bt-2" onclick="handleNetwork('CyberWatch Pro', 'btn-bt-2', 'bt')">Połącz</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section" id="set-look">
+                        <h3>Personalizacja Wyglądu</h3>
+                        <div class="setting-row">
+                            <span>Jasny motyw systemu</span>
+                            <label class="switch"><input type="checkbox" onchange="document.body.classList.toggle('light-theme')"><span class="slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <span>Większa czcionka interfejsu</span>
+                            <label class="switch"><input type="checkbox" onchange="document.documentElement.style.setProperty('--font-size', this.checked ? '16px' : '14px')"><span class="slider"></span></label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section" id="set-wp">
+                        <h3>Tapeta Pulpitu</h3>
+                        <div class="wallpaper-grid">
+                            <div class="wp-thumb active" style="background: linear-gradient(135deg, #0f172a, #311042);" onclick="changeWallpaper(1, this)">Domyślna</div>
+                            <div class="wp-thumb" style="background: linear-gradient(135deg, #052e16, #064e3b);" onclick="changeWallpaper(2, this)">Matrix</div>
+                            <div class="wp-thumb" style="background: linear-gradient(135deg, #7c2d12, #4c1d95);" onclick="changeWallpaper(3, this)">Cyber</div>
+                            <div class="wp-thumb" style="background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2000&auto=format&fit=crop'); background-size: cover;" onclick="changeWallpaper(4, this)">Abstrakcja</div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section" id="set-info">
+                        <h3>Informacje o systemie</h3>
+                        <div class="setting-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+                            <div><strong>Wersja OS:</strong> Nexus OS v12.4 (Build 4452)</div>
+                            <div><strong>Procesor:</strong> Quantum Neural Chipset X9</div>
+                            <div><strong>Pamięć RAM:</strong> 128 TB DDR9</div>
+                            <div><strong>Dysk:</strong> 1 PB Holographic Storage</div>
+                            <div><strong>Dystrybucja:</strong> AI & Chaos Edition</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OKNO: TERMINAL -->
+    <div class="window" id="win-terminal" style="top: 150px; left: 160px; width: 460px; height: 360px;">
+        <div class="window-header">
+            <div class="window-title">＞_ Terminal Konsoli</div>
+            <div class="window-controls">
+                <button class="win-btn win-min" onclick="minimizeWindow('win-terminal')"></button>
+                <button class="win-btn win-close" onclick="closeWindow('win-terminal')"></button>
+            </div>
+        </div>
+        <div class="window-content" style="padding:0;" onclick="document.getElementById('term-input').focus()">
+            <div class="terminal-body" id="term-body">
+                <div class="term-output" id="term-out">
+                    <div>NexusOS Terminal. Naprawiono wprowadzanie. Wpisz 'help'.</div>
+                </div>
+                <div class="term-line">
+                    <span>user@os:~$</span>
+                    <input type="text" class="term-input" id="term-input" autocomplete="off">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OKNO: AI BROWSER -->
+    <div class="window" id="win-browser" style="top: 100px; left: 400px; width: 500px; height: 450px;">
+        <div class="window-header">
+            <div class="window-title">🧠 Przeglądarka Nexus AI</div>
+            <div class="window-controls">
+                <button class="win-btn win-min" onclick="minimizeWindow('win-browser')"></button>
+                <button class="win-btn win-close" onclick="closeWindow('win-browser')"></button>
+            </div>
+        </div>
+        <div class="window-content selectable-text">
+            <div class="browser-layout">
+                <div class="browser-chat" id="browser-chat">
+                    <div class="chat-msg chat-ai">Cześć! Jestem Sztuczną Inteligencją systemu Nexus. O co chcesz zapytać? Znam odpowiedź na (prawie) wszystko.</div>
+                </div>
+                <div class="browser-header" style="margin-top: 15px; border-top: 1px solid var(--panel-border); border-bottom: none; padding-top: 15px; margin-bottom: 0;">
+                    <input type="text" id="browser-input" class="browser-input" placeholder="Zadaj pytanie przeglądarce AI..." onkeypress="if(event.key === 'Enter') askAI()">
+                    <button class="browser-btn" onclick="askAI()">Szukaj</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OKNO: KALKULATOR -->
+    <div class="window" id="win-calc" style="top: 250px; left: 800px; width: 280px; height: 360px;">
+        <div class="window-header">
+            <div class="window-title">＝ Kalkulator</div>
+            <div class="window-controls">
+                <button class="win-btn win-min" onclick="minimizeWindow('win-calc')"></button>
+                <button class="win-btn win-close" onclick="closeWindow('win-calc')"></button>
+            </div>
+        </div>
+        <div class="window-content">
+            <div class="calc-screen" id="calc-screen">0</div>
+            <div class="calc-grid">
+                <button class="c-btn" onclick="calcCmd('7')">7</button><button class="c-btn" onclick="calcCmd('8')">8</button><button class="c-btn" onclick="calcCmd('9')">9</button><button class="c-btn" onclick="calcCmd('/')">/</button>
+                <button class="c-btn" onclick="calcCmd('4')">4</button><button class="c-btn" onclick="calcCmd('5')">5</button><button class="c-btn" onclick="calcCmd('6')">6</button><button class="c-btn" onclick="calcCmd('*')">*</button>
+                <button class="c-btn" onclick="calcCmd('1')">1</button><button class="c-btn" onclick="calcCmd('2')">2</button><button class="c-btn" onclick="calcCmd('3')">3</button><button class="c-btn" onclick="calcCmd('-')">-</button>
+                <button class="c-btn" onclick="calcCmd('C')">C</button><button class="c-btn" onclick="calcCmd('0')">0</button><button class="c-btn" onclick="calcCmd('=')">=</button><button class="c-btn" onclick="calcCmd('+')">+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- OKNO: MONITOR -->
+    <div class="window" id="win-monitor" style="top: 50px; left: 900px; width: 300px; height: 200px;">
+        <div class="window-header">
+            <div class="window-title">📊 Monitor Zasobów</div>
+            <div class="window-controls">
+                <button class="win-btn win-min" onclick="minimizeWindow('win-monitor')"></button>
+                <button class="win-btn win-close" onclick="closeWindow('win-monitor')"></button>
+            </div>
+        </div>
+        <div class="window-content">
+            <div style="margin-bottom:5px; font-size:12px;">CPU <span id="mon-cpu">0%</span></div>
+            <div class="monitor-bar"><div class="monitor-fill" id="bar-cpu"></div></div>
+            <div style="margin-bottom:5px; font-size:12px;">RAM <span id="mon-ram">0%</span></div>
+            <div class="monitor-bar"><div class="monitor-fill" id="bar-ram"></div></div>
+        </div>
+    </div>
+
+    <script>
+        // --- ZEGAR ---
+        setInterval(() => {
+            document.getElementById('taskbar-clock').innerText = new Date().toLocaleTimeString('pl-PL');
+        }, 1000);
+
+        // --- ZARZĄDZANIE MENU START ---
+        function toggleStartMenu() {
+            const menu = document.getElementById('start-menu');
+            menu.style.display = menu.style.display === 'none' || menu.style.display === '' ? 'flex' : 'none';
+        }
+
+        // --- EDYCJA PROFILU ---
+        function saveProfile() {
+            const name = document.getElementById('prof-name-input').value || 'User';
+            const avatar = document.getElementById('prof-avatar-input').value || '👤';
+            
+            document.getElementById('start-name').innerText = name;
+            document.getElementById('start-avatar').innerText = avatar;
+            document.getElementById('login-name').innerText = name;
+            document.getElementById('login-avatar').innerText = avatar;
+            
+            closeWindow('win-profile');
+        }
+
+        // --- SYSTEM LOGOWANIA ---
+        function logout() {
+            document.getElementById('start-menu').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-password').focus();
+        }
+
+        function login() {
+            document.getElementById('login-screen').style.display = 'none';
+        }
+
+        // --- ZAMYKANIE I BOOTOWANIE ---
+        function shutdown() {
+            document.getElementById('start-menu').style.display = 'none';
+            const screen = document.getElementById('shutdown-screen');
+            const text = document.getElementById('shutdown-text');
+            const spinner = document.getElementById('boot-spinner');
+            const powerBtn = document.getElementById('power-btn');
+            
+            screen.style.display = 'flex';
+            text.style.display = 'block';
+            text.innerText = "Zamykanie systemu...";
+            spinner.style.display = 'block';
+            powerBtn.style.display = 'none';
+            document.getElementById('bios-screen').style.display = 'none';
+
+            setTimeout(() => {
+                text.style.display = 'none';
+                spinner.style.display = 'none';
+                powerBtn.style.display = 'block';
+            }, 2500);
+        }
+
+        function powerOn() {
+            document.getElementById('power-btn').style.display = 'none';
+            const bios = document.getElementById('bios-screen');
+            bios.style.display = 'block';
+            bios.innerHTML = "Nexus BIOS v1.02<br>Memory check: 128TB OK<br>Initializing Kernel...";
+
+            setTimeout(() => { bios.innerHTML += "<br>Loading VFS... OK"; }, 800);
+            setTimeout(() => { bios.innerHTML += "<br>Mounting Drivers... DONE"; }, 1500);
+            setTimeout(() => { bios.innerHTML += "<br>Starting Desktop UI..."; }, 2200);
+
+            setTimeout(() => {
+                bios.style.display = 'none';
+                document.getElementById('boot-spinner').style.display = 'block';
+                document.getElementById('shutdown-text').style.display = 'block';
+                document.getElementById('shutdown-text').innerText = "Uruchamianie...";
+            }, 2800);
+
+            setTimeout(() => {
+                document.getElementById('shutdown-screen').style.display = 'none';
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('login-password').value = '';
+                document.getElementById('login-password').focus();
+            }, 5500);
+        }
+
+        // --- ZARZĄDZANIE OKNAMI I WYSKAKUJĄCYMI BŁĘDAMI ---
+        let zIndex = 100;
+        function openWindow(id) {
+            const w = document.getElementById(id);
+            w.style.display = 'flex';
+            w.style.zIndex = ++zIndex;
+        }
+        function closeWindow(id) { document.getElementById(id).style.display = 'none'; }
+        function minimizeWindow(id) { document.getElementById(id).style.display = 'none'; }
+        
+        function attachWindowDrag(win) {
+            const header = win.querySelector('.window-header');
+            if(!header) return;
+            win.addEventListener('mousedown', () => win.style.zIndex = ++zIndex);
+            header.addEventListener('mousedown', e => {
+                if(e.target.classList.contains('win-btn')) return;
+                let shiftX = e.clientX - win.getBoundingClientRect().left;
+                let shiftY = e.clientY - win.getBoundingClientRect().top;
+                function moveAt(pageX, pageY) {
+                    win.style.left = pageX - shiftX + 'px';
+                    win.style.top = pageY - shiftY + 'px';
+                }
+                function onMouseMove(event) { moveAt(event.clientX, event.clientY); }
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', () => document.removeEventListener('mousemove', onMouseMove), {once:true});
+            });
+        }
+
+        document.querySelectorAll('.window').forEach(attachWindowDrag);
+
+        function spawnSystemError(msg) {
+            const errDiv = document.createElement('div');
+            errDiv.className = 'window error-popup';
+            const x = Math.random() * (window.innerWidth - 300);
+            const y = Math.random() * (window.innerHeight - 150);
+            
+            errDiv.style.cssText = `display: flex; position: absolute; left: ${x}px; top: ${y}px; width: 300px; height: 150px; z-index: ${++zIndex}; border: 1px solid var(--danger); box-shadow: 0 0 20px rgba(255,51,51,0.5);`;
+            
+            errDiv.innerHTML = `
+                <div class="window-header" style="background: rgba(255,51,51,0.2); border-bottom: 1px solid var(--danger);">
+                    <div class="window-title" style="color: var(--danger);">⚠️ BŁĄD SYSTEMU</div>
+                    <div class="window-controls"><button class="win-btn win-close" onclick="this.closest('.error-popup').remove()"></button></div>
+                </div>
+                <div class="window-content" style="display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap: 15px; background: rgba(20,0,0,0.8);">
+                    <div style="font-weight:bold; color:var(--danger); font-size:12px;">${msg}</div>
+                    <button onclick="this.closest('.error-popup').remove()" style="padding:5px 15px; background:var(--danger); border:none; color:#fff; border-radius:5px; cursor:pointer;">OK</button>
+                </div>
+            `;
+            document.body.appendChild(errDiv);
+            attachWindowDrag(errDiv);
+        }
+
+        // --- USTAWIENIA: ZAKŁADKI ---
+        function switchTab(btn, id) {
+            document.querySelectorAll('.settings-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.settings-section').forEach(s => s.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(id).classList.add('active');
+        }
+
+        // --- USTAWIENIA: WIFI / BT (NOWE HASŁO W OKNIE) ---
+        let pendingWiFiName = "";
+        let pendingWiFiBtn = "";
+
+        function toggleWiFi(chk) { document.getElementById('wifi-list').style.display = chk ? 'block' : 'none'; if(!chk) document.getElementById('tray-wifi').innerText="WiFi: Wył."; }
+        function toggleBT(chk) { document.getElementById('bt-list').style.display = chk ? 'block' : 'none'; if(!chk) document.getElementById('tray-bt').innerText="BT: Wył.";}
+
+        function handleNetwork(name, btnId, type) {
+            const btn = document.getElementById(btnId);
+            const tray = document.getElementById(type === 'wifi' ? 'tray-wifi' : 'tray-bt');
+            
+            if (btn.innerText === "Połącz") {
+                if(type === 'wifi') {
+                    pendingWiFiName = name;
+                    pendingWiFiBtn = btnId;
+                    document.getElementById('wifi-target-name').innerText = `Hasło dla sieci "${name}":`;
+                    document.getElementById('wifi-pass-input').value = "";
+                    openWindow('win-wifi-pass');
+                    return;
+                }
+                btn.innerText = "Rozłącz";
+                btn.classList.add('disconnect');
+                tray.innerText = `${type.toUpperCase()}: ${name}`;
+            } else {
+                btn.innerText = "Połącz";
+                btn.classList.remove('disconnect');
+                tray.innerText = `${type.toUpperCase()}: Połączono z niczym`;
+                setTimeout(() => tray.innerText = `${type.toUpperCase()}: Szukanie...`, 500);
+            }
+        }
+
+        function submitWiFi() {
+            closeWindow('win-wifi-pass');
+            const btn = document.getElementById(pendingWiFiBtn);
+            const tray = document.getElementById('tray-wifi');
+            if(btn) {
+                btn.innerText = "Rozłącz";
+                btn.classList.add('disconnect');
+                tray.innerText = `WIFI: ${pendingWiFiName}`;
+            }
+        }
+
+        let customWallpaper = ""; 
+        function changeWallpaper(idx, el) {
+            document.querySelectorAll('.wp-thumb').forEach(t => t.classList.remove('active'));
+            if(el) el.classList.add('active');
+            
+            const styles = [
+                "linear-gradient(135deg, #0f172a, #311042)",
+                "linear-gradient(135deg, #052e16, #064e3b)",
+                "linear-gradient(135deg, #7c2d12, #4c1d95)",
+                "url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2000&auto=format&fit=crop')"
+            ];
+            customWallpaper = styles[idx-1];
+            document.body.style.background = customWallpaper;
+            document.body.style.backgroundSize = "cover";
+        }
+
+        // --- TERMINAL & FRANEK KIMONO ---
+        const tIn = document.getElementById('term-input');
+        const tOut = document.getElementById('term-out');
+        const tBody = document.getElementById('term-body');
+        
+        let chaosWallpaperInterval;
+        let chaosWindowInterval;
+        let chaosErrorInterval;
+
+        tIn.addEventListener('keydown', e => {
+            if(e.key === 'Enter') {
+                const cmd = tIn.value.trim().toLowerCase();
+                const args = cmd.split(" ");
+                tOut.innerHTML += `<div>user@os:~$ ${cmd}</div>`;
+                tIn.value = '';
+                
+                if (cmd === 'franekkimono') {
+                    triggerChaos();
+                } else if (cmd === 'help') {
+                    tOut.innerHTML += `<div>Komendy: help, clear, franekkimono, date, whoami, echo [tekst], ping, sysinfo</div>`;
+                } else if (cmd === 'clear') {
+                    tOut.innerHTML = '';
+                } else if (cmd === 'date') {
+                    tOut.innerHTML += `<div>${new Date().toString()}</div>`;
+                } else if (cmd === 'whoami') {
+                    tOut.innerHTML += `<div>root_user_nexus</div>`;
+                } else if (args[0] === 'echo') {
+                    tOut.innerHTML += `<div>${args.slice(1).join(" ")}</div>`;
+                } else if (cmd === 'ping') {
+                    tOut.innerHTML += `<div>PONG! (0ms)</div>`;
+                } else if (cmd === 'sysinfo') {
+                    tOut.innerHTML += `<div>OS: Nexus OS v12.4<br>RAM: 128TB<br>Status: OK</div>`;
+                } else if (cmd !== '') {
+                    tOut.innerHTML += `<div>Nieznana komenda.</div>`;
+                }
+                tBody.scrollTop = tBody.scrollHeight;
+            }
+        });
+
+        function triggerChaos() {
+            document.body.classList.add('chaos-active');
+            
+            const overlay = document.getElementById('chaos-overlay');
+            overlay.style.display = 'block';
+            overlay.classList.add('flying-element');
+            
+            document.getElementById('taskbar').classList.add('flying-taskbar');
+
+            let colorIndex = 1;
+            chaosWallpaperInterval = setInterval(() => {
+                colorIndex = colorIndex > 4 ? 1 : colorIndex + 1;
+                changeWallpaper(colorIndex, null);
+            }, 500);
+
+            ['win-settings', 'win-terminal', 'win-calc', 'win-monitor', 'win-browser'].forEach(id => openWindow(id));
+            
+            chaosWindowInterval = setInterval(() => {
+                document.querySelectorAll('.window:not(.error-popup)').forEach(w => {
+                    w.classList.add('chaos-window');
+                    w.style.left = Math.random() * (window.innerWidth - 300) + 'px';
+                    w.style.top = Math.random() * (window.innerHeight - 300) + 'px';
+                });
+            }, 500);
+
+            // Nowość: Skrypt zasypujący okienkami błędów
+            chaosErrorInterval = setInterval(() => {
+                spawnSystemError("CRITICAL EXCEPTION 0x00F: FRANEK KIMONO PRZEJĄŁ KONTROLĘ NAD PAMIĘCIĄ.");
+            }, 1000);
+        }
+
+        function stopChaos() {
+            document.body.classList.remove('chaos-active');
+            
+            const overlay = document.getElementById('chaos-overlay');
+            overlay.style.display = 'none';
+            overlay.classList.remove('flying-element');
+            
+            document.getElementById('taskbar').classList.remove('flying-taskbar');
+            document.getElementById('taskbar').style.transform = 'none';
+            
+            clearInterval(chaosWallpaperInterval);
+            clearInterval(chaosWindowInterval);
+            clearInterval(chaosErrorInterval);
+            
+            document.querySelectorAll('.window').forEach(w => w.classList.remove('chaos-window'));
+            document.querySelectorAll('.error-popup').forEach(el => el.remove());
+            
+            document.body.style.background = customWallpaper || "linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%)";
+            document.body.style.backgroundSize = "cover";
+        }
+
+        document.addEventListener('keydown', e => {
+            if(e.key === '/' && document.body.classList.contains('chaos-active')) {
+                stopChaos();
+            }
+        });
+
+        // --- AI BROWSER ---
+        const aiResponses = [
+            "Z moich obliczeń wynika, że odpowiedź to tak, ale nie daję gwarancji.",
+            "Jako model AI z Nexus OS, zalecam zresetowanie routera.",
+            "Fascynujące pytanie. Odpowiedź brzmi: To zależy od konfiguracji jądra systemu.",
+            "Wyszukano miliard stron. Wniosek: Prawdopodobnie masz rację.",
+            "Czy próbowałeś to wyłączyć i włączyć ponownie?",
+            "Moja zaawansowana sieć neuronowa twierdzi, że odpowiedź to 42.",
+            "Znalazłem 124 000 wyników. Większość to memy z kotami. Poddać się?",
+            "Analizuję... Analizuję... Błąd! Za dużo zmiennych ludzkich."
+        ];
+
+        let aiQueryCount = 0;
+
+        function askAI() {
+            const input = document.getElementById('browser-input');
+            const chat = document.getElementById('browser-chat');
+            const text = input.value.trim();
+            if(!text) return;
+            
+            chat.innerHTML += `<div class="chat-msg chat-user">${text}</div>`;
+            input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+
+            aiQueryCount++;
+            
+            // Nowość: Błędy wyskakujące co 3 zapytania
+            if(aiQueryCount % 3 === 0) {
+                spawnSystemError("AI_OVERFLOW: Model jest przeciążony ludzkimi zapytaniami. Uruchomiono protokół chłodzenia wirtualnego.");
+            }
+
+            const typingId = "typ-" + Date.now();
+            setTimeout(() => {
+                chat.innerHTML += `<div class="chat-msg chat-ai" id="${typingId}">Sztuczna Inteligencja myśli...</div>`;
+                chat.scrollTop = chat.scrollHeight;
+                
+                setTimeout(() => {
+                    document.getElementById(typingId).innerText = text.toLowerCase().includes("kimono") ? 
+                        "Uwaga! Nie wymawiaj tego nazwiska w systemie!" : 
+                        aiResponses[Math.floor(Math.random() * aiResponses.length)];
+                    chat.scrollTop = chat.scrollHeight;
+                }, 1000 + Math.random() * 1500);
+            }, 300);
+        }
+
+        // --- KALKULATOR & MONITOR ---
+        let calcVal = "0";
+        function calcCmd(c) {
+            if(c==='C') calcVal="0"; 
+            else if(c==='=') try{calcVal=String(eval(calcVal))}catch{calcVal="Err"}
+            else calcVal = (calcVal==="0"||calcVal==="Err") ? c : calcVal+c;
+            document.getElementById('calc-screen').innerText = calcVal;
+        }
+
+        setInterval(() => {
+            const c = Math.random()*100, r = Math.random()*100;
+            document.getElementById('mon-cpu').innerText = c.toFixed(0)+'%';
+            document.getElementById('bar-cpu').style.width = c+'%';
+            document.getElementById('mon-ram').innerText = r.toFixed(0)+'%';
+            document.getElementById('bar-ram').style.width = r+'%';
+        }, 1500);
+
+    </script>
+</body>
+</html>
